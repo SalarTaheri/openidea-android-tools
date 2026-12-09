@@ -5,7 +5,7 @@ profile=$2
 image=$3
 orientation=$4
 if [ ! -f "$sdk/$image/source.properties" ] && [ ! -f "$sdk/$image/package.xml" ]; then
-    cli=$(android_cli_path) || fail '找不到 Android CLI，无法下载系统镜像。'
+    cli=$(android_cli_path) || fail 'Android CLI not found; cannot download the image.'
     printf '@download\n'
     "$cli" --sdk="$sdk" sdk install --ignore-outdated-xmls "$image" </dev/null 2>&1
 fi
@@ -13,7 +13,7 @@ printf '\n@create\n'
 package=$(printf '%s' "$image" | tr '/' ';')
 printf 'no\n' | "$avdmanager" create avd -n "$name" -d "$profile" -k "$package"
 if [ "$orientation" != default ]; then
-    config=$(avd_config "$name") || fail '模拟器已创建，启动方向未保存。'
+    config=$(avd_config "$name") || fail 'Emulator created; orientation was not saved.'
     tmp=$(mktemp "$config.XXXXXX")
     trap 'rm -f "$tmp"' EXIT
     awk -F= -v mode="$orientation" '

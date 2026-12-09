@@ -97,7 +97,7 @@ fn parse_devices(stdout: &str) -> Vec<Device> {
 fn devices(project: &Project) -> Result<Vec<Device>, Error> {
     let result = project.run_process("adb", &["devices".into(), "-l".into()], None)?;
     if result.status != Some(0) {
-        return Err(format!("ADB 查询失败\n{}", result.stderr.trim()).into());
+        return Err(format!("ADB query failed\n{}", result.stderr.trim()).into());
     }
     Ok(parse_devices(&result.stdout))
 }
@@ -211,7 +211,7 @@ impl Plugin for AndroidTools {
         if command != "select-device" {
             return Ok(None);
         }
-        let project = ctx.project().ok_or("请先打开 Gradle 项目")?;
+        let project = ctx.project().ok_or("Open a Gradle project first")?;
         let root = project.root()?;
         let panel = self.projects.entry(root.clone()).or_default();
         panel.refresh_devices(&project);
@@ -227,7 +227,7 @@ impl Plugin for AndroidTools {
             .map(|device| {
                 let item = PickItem::new(&device.serial, &device.label());
                 if device.serial == settings.device {
-                    item.description("当前设备")
+                    item.description("Current device")
                 } else {
                     item
                 }
@@ -239,15 +239,15 @@ impl Plugin for AndroidTools {
                 .iter()
                 .any(|device| device.state == "unauthorized")
             {
-                "请在设备上允许 USB 调试"
+                "Allow USB debugging on the device"
             } else {
-                "没有已连接的设备"
+                "No devices connected"
             };
-            host::notify(NotificationLevel::Info, "Android 设备", message);
+            host::notify(NotificationLevel::Info, "Android device", message);
             return Ok(None);
         }
         items.sort_by(|a, b| a.label.cmp(&b.label));
-        if let Some(serial) = host::pick("选择 Android 设备", &items)? {
+        if let Some(serial) = host::pick("Select Android device", &items)? {
             let mut settings = Settings::read(&project);
             settings.device = serial;
             panel.save(&project, &settings)?;
@@ -299,7 +299,7 @@ impl Views for AndroidTools {
         if view == layout::VIEW {
             return Ok(View::new(Body::Html(layout::document())));
         }
-        Ok(View::message("打开 Android Gradle 项目"))
+        Ok(View::message("Open an Android Gradle project"))
     }
 
     fn handle(&mut self, view: &str, event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
@@ -381,8 +381,8 @@ impl Views for AndroidTools {
             }
             return panel.post_contents(root, project, &format!("tools-ready\n{id}"));
         }
-        let project = project.ok_or("请打开 Android Gradle 项目")?;
-        let root = root.ok_or("请打开 Android Gradle 项目")?;
+        let project = project.ok_or("Open an Android Gradle project")?;
+        let root = root.ok_or("Open an Android Gradle project")?;
         if let Some(request) = message.strip_prefix("emulator\n") {
             let Some((id, command)) = view_request(request) else {
                 return Ok(());
@@ -510,7 +510,7 @@ impl Panel {
 
     fn change(&mut self, project: &Project, field: &str, value: &str) -> Result<(), Error> {
         if value.contains(['\r', '\n', '\0']) {
-            return Err("无效的 Android 配置".into());
+            return Err("Invalid Android configuration".into());
         }
         let mut settings = Settings::read(project);
         let modules = gradle::modules(project).unwrap_or_default();
@@ -524,9 +524,9 @@ impl Panel {
             {
                 settings.device = value.into();
             }
-            "device" => return Err("所选设备不可用".into()),
+            "device" => return Err("Selected device is unavailable".into()),
             "module" => {
-                let variants = modules.get(value).ok_or("请选择 Gradle 识别的应用模块")?;
+                let variants = modules.get(value).ok_or("Select an app module recognized by Gradle")?;
                 let variant = settings.variant(value, variants.as_deref()).to_owned();
                 settings.select(value.into(), variant);
             }
@@ -535,7 +535,7 @@ impl Panel {
                 let variants = modules.get(module).and_then(|variants| variants.as_deref());
                 if !variants.is_some_and(|variants| variants.iter().any(|variant| variant == value))
                 {
-                    return Err("请选择当前应用模块支持的构建变体".into());
+                    return Err("Select a build variant supported by the current app module".into());
                 }
                 settings.select(module.into(), value.into());
             }
@@ -562,7 +562,7 @@ impl Panel {
         update_run_index(project, &modules, &settings.module)?;
         self.status = modules
             .is_empty()
-            .then(|| "Gradle 未发现 Android 应用模块".into());
+            .then(|| "Gradle found no Android app modules".into());
         Ok(())
     }
 }
@@ -662,12 +662,12 @@ mod tests {
         );
         let page = last();
         assert!(page.contains("\nsetup\nconfiguration\n"));
-        assert!(page.contains("配置Android环境"));
-        assert!(page.contains("Android 环境已就绪"));
-        assert!(page.contains("install.sh | bash\" selected>macOS · Apple 芯片"));
-        assert!(page.contains("data-action=\"close-environment\">关闭"));
+        assert!(page.contains("Configure Android Environment"));
+        assert!(page.contains("Android environment is ready"));
+        assert!(page.contains("install.sh | bash\" selected>macOS · Apple Silicon"));
+        assert!(page.contains("data-action=\"close-environment\">Close"));
         assert!(!page.contains("<template data-tools-preview>"));
-        assert!(page.contains("data-action=\"configure-android-environment\">重新检测"));
+        assert!(page.contains("data-action=\"configure-android-environment\">Recheck"));
         send(&mut plugin, "enter-android-tools\nback\n");
         assert!(last().contains("\ntools-ready\nback\n"));
         installed.set(false);
@@ -676,19 +676,19 @@ mod tests {
             "configure-android-environment\nconfiguration-missing\n",
         );
         assert!(last().contains("\nsetup\nconfiguration-missing\n"));
-        assert!(last().contains("未检测到 Android 环境"));
+        assert!(last().contains("Android environment not detected"));
         send(&mut plugin, "open\nmissing\n");
         let first_missing = last();
         assert!(first_missing.contains("\nsetup\nmissing\n"));
-        assert!(first_missing.contains("未检测到 Android 环境"));
-        assert!(first_missing.contains("install.sh | bash\" selected>macOS · Apple 芯片"));
+        assert!(first_missing.contains("Android environment not detected"));
+        assert!(first_missing.contains("install.sh | bash\" selected>macOS · Apple Silicon"));
         let (_, tools) = first_missing
             .split_once("<template data-tools-preview>")
             .unwrap();
-        assert!(tools.contains("设备配置"));
-        assert!(tools.contains("模拟器管理"));
-        assert!(tools.contains("布局检查"));
-        assert!(tools.contains("ADB 命令"));
+        assert!(tools.contains("Device configuration"));
+        assert!(tools.contains("Emulator management"));
+        assert!(tools.contains("Layout inspection"));
+        assert!(tools.contains("ADB commands"));
         send(&mut plugin, "open-cli-download");
         assert_eq!(mock.opened_urls(), [setup::DOWNLOAD]);
         send(&mut plugin, "copy-install-command\nwindows_x86_64");

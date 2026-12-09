@@ -51,7 +51,7 @@ fn project_jvm(source: &str) -> Result<String, Error> {
             && key.trim() == "jvm"
         {
             return setting_path(value.trim())
-                .ok_or_else(|| "无法读取项目设置中的 Gradle JVM 路径".into());
+                .ok_or_else(|| "Unable to read the Gradle JVM path from the project settings".into());
         }
     }
     Ok(String::new())
@@ -121,7 +121,7 @@ fn parse_modules(source: &str) -> Modules {
 
 pub fn refresh(project: &Project) -> Result<Modules, Error> {
     let jvm = jvm(project)?;
-    let _task = host::begin_task("识别 Android 应用模块和构建变体", true);
+    let _task = host::begin_task("Detecting Android app modules and build variants", true);
     let args = [
         "-c",
         DISCOVERY,
@@ -139,9 +139,9 @@ pub fn refresh(project: &Project) -> Result<Modules, Error> {
         };
         let lines: Vec<_> = detail.lines().rev().take(18).collect();
         let message = lines.into_iter().rev().collect::<Vec<_>>().join("\n");
-        return Err(format!("Gradle 模块识别失败\n{message}").into());
+        return Err(format!("Gradle module detection failed\n{message}").into());
     }
-    modules(project).ok_or_else(|| "无法读取 Gradle 应用模块列表".into())
+    modules(project).ok_or_else(|| "Unable to read the Gradle app module list".into())
 }
 
 #[cfg(test)]

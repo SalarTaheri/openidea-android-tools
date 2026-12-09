@@ -5,14 +5,14 @@ use openidea_plugin::{
 use std::fmt::Write;
 
 pub const DOWNLOAD: &str =
-    "https://developer.android.com/tools/agents/android-cli/download?hl=zh-cn";
+    "https://developer.android.com/tools/agents/android-cli/download?hl=en";
 const DOWNLOAD_ROOT: &str = "https://dl.google.com/android/cli/latest";
 const PLATFORMS: [(&str, &str); 5] = [
-    ("darwin_arm64", "macOS · Apple 芯片"),
-    ("darwin_x86_64", "macOS · Intel 芯片"),
+    ("darwin_arm64", "macOS · Apple Silicon"),
+    ("darwin_x86_64", "macOS · Intel"),
     ("linux_x86_64", "Linux · x86-64"),
     ("linux_arm64", "Linux · ARM64"),
-    ("windows_x86_64", "Windows · 命令提示符"),
+    ("windows_x86_64", "Windows · Command Prompt"),
 ];
 const PROBE: &str = concat!(
     include_str!("android-cli.sh"),
@@ -62,13 +62,13 @@ pub fn probe(project: Option<&Project>) -> Result<Environment, Error> {
         None => host::run_process("sh", &args, None),
     }?;
     if output.status != Some(0) {
-        return Err(format!("检测 Android CLI 失败：{}", output.stderr.trim()).into());
+        return Err(format!("Failed to detect Android CLI: {}", output.stderr.trim()).into());
     }
     let mut lines = output.stdout.lines();
     let ready = match lines.next() {
         Some("ready") => true,
         Some("missing") => false,
-        _ => return Err("未取得 Android 环境检测结果".into()),
+        _ => return Err("No Android environment detection result received".into()),
     };
     let platform = platform(
         lines.next().unwrap_or_default(),
@@ -79,7 +79,7 @@ pub fn probe(project: Option<&Project>) -> Result<Environment, Error> {
 
 pub fn install_command(platform: &str) -> Result<String, Error> {
     if !PLATFORMS.iter().any(|(id, _)| *id == platform) {
-        return Err("请选择支持的操作系统".into());
+        return Err("Select a supported operating system".into());
     }
     if platform == "windows_x86_64" {
         Ok(format!(
@@ -94,26 +94,26 @@ pub fn install_command(platform: &str) -> Result<String, Error> {
 
 pub fn contents(environment: Result<Environment, Error>, configuration: bool) -> String {
     let (status, details, selected, ready) = match environment {
-        Ok(env) if env.ready => ("Android 环境已就绪", String::new(), env.platform, true),
+        Ok(env) if env.ready => ("Android environment is ready", String::new(), env.platform, true),
         Ok(env) => (
-            "未检测到 Android 环境",
-            "选择适合当前系统的安装方式，安装后回来重新检测。".into(),
+            "Android environment not detected",
+            "Choose an installation method for your system, then come back and recheck after installing.".into(),
             env.platform,
             false,
         ),
         Err(error) => (
-            "无法检测 Android 环境",
+            "Unable to detect Android environment",
             super::panel::escape(&error.to_string()),
             None,
             false,
         ),
     };
     let (dismiss, back, recheck) = if configuration {
-        ("close-environment", "关闭", "configure-android-environment")
+        ("close-environment", "Close", "configure-android-environment")
     } else {
         (
             "enter-android-tools",
-            "稍后安装",
+            "Install later",
             "check-android-environment",
         )
     };
@@ -123,7 +123,7 @@ pub fn contents(environment: Result<Environment, Error>, configuration: bool) ->
         format!(r#"<p class="environment-details">{details}</p>"#)
     };
     let ready_class = if ready { " ready" } else { "" };
-    let mut options = String::from(r#"<option value="">选择操作系统</option>"#);
+    let mut options = String::from(r#"<option value="">Select operating system</option>"#);
     for (id, name) in PLATFORMS {
         let command = super::panel::escape(&install_command(id).expect("known platform"));
         let state = if selected == Some(id) {
@@ -140,27 +140,27 @@ pub fn contents(environment: Result<Environment, Error>, configuration: bool) ->
     format!(
         r#"
 <header class="result-header">
-  <h2 id="android-environment-title">配置Android环境</h2>
-  <button type="button" class="icon-button close" data-environment-close aria-label="关闭" title="关闭">×</button>
+  <h2 id="android-environment-title">Configure Android Environment</h2>
+  <button type="button" class="icon-button close" data-environment-close aria-label="Close" title="Close">×</button>
 </header>
 <div class="environment-body">
 <p class="environment-heading{ready_class}">{status}</p>
 {details}
 <div class="environment-install">
   <div class="environment-install-header">
-    <h3>安装 Android CLI</h3>
-    <button type="button" class="primary" data-action="open-cli-download">打开官方下载页</button>
+    <h3>Install Android CLI</h3>
+    <button type="button" class="primary" data-action="open-cli-download">Open official download page</button>
   </div>
   <div class="environment-platform">
-    <label for="android-install-platform">安装命令</label>
+    <label for="android-install-platform">Install command</label>
     <select id="android-install-platform">{options}</select>
-    <button type="button" data-action="copy-install-command" disabled>复制命令</button>
+    <button type="button" data-action="copy-install-command" disabled>Copy command</button>
   </div>
   <pre id="android-install-command" hidden></pre>
 </div>
 <div class="environment-actions">
   <button type="button" id="android-environment-dismiss" data-action="{dismiss}">{back}</button>
-  <button type="button" data-action="{recheck}">重新检测</button>
+  <button type="button" data-action="{recheck}">Recheck</button>
 </div>
 <p id="android-environment-status" role="status" hidden></p>
 </div>"#

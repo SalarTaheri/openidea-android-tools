@@ -9,7 +9,7 @@ const TIMEOUT: Duration = Duration::from_secs(4);
 pub(super) fn capture(connection: &Connection, activity: &str) -> Result<(String, Vec<u8>), Error> {
     connection.write(HANDSHAKE)?;
     if read(connection, HANDSHAKE.len(), Instant::now() + TIMEOUT)? != HANDSHAKE {
-        return Err("调试握手失败，请检查应用是否为 Debug 版本，以及是否已有调试器连接".into());
+        return Err("Debug handshake failed. Check that the app is a debuggable build and that no debugger is already attached.".into());
     }
 
     let windows = windows(&request(connection, 1, b"VULW", &[])?)?;
@@ -17,7 +17,7 @@ pub(super) fn capture(connection: &Connection, activity: &str) -> Result<(String
         .iter()
         .find(|window| window.contains(activity))
         .or_else(|| windows.last())
-        .ok_or("前台应用还没有可检查的窗口")?;
+        .ok_or("The foreground app has no window available for inspection")?;
     let mut body = Vec::new();
     body.extend(1u32.to_be_bytes());
     let name: Vec<_> = window.encode_utf16().collect();
@@ -34,13 +34,13 @@ fn read(connection: &Connection, size: usize, deadline: Instant) -> Result<Vec<u
     while bytes.len() < size {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
-            return Err("等待 Android 调试响应超时".into());
+            return Err("Timed out waiting for an Android debug response".into());
         }
         let length = (size - bytes.len()).min(1 << 20) as u32;
         let chunk = connection.read(length, remaining.as_millis().max(1) as u32)?;
         if chunk.is_empty() {
             return Err(
-                "Android 调试连接未响应。请确认已运行 Debug 应用，并停止其他调试会话".into(),
+                "The Android debug connection is not responding. Run a debuggable build of the app and stop other debug sessions.".into(),
             );
         }
         bytes.extend(chunk);
@@ -68,7 +68,7 @@ fn request(
         let header = read(connection, HEADER, deadline)?;
         let size = u32::from_be_bytes(header[0..4].try_into().unwrap()) as usize;
         if !(HEADER..=MAX_PACKET).contains(&size) {
-            return Err("Android 调试响应长度无效或超过 16 MiB".into());
+            return Err("Invalid Android debug response length or response larger than 16 MiB".into());
         }
         let mut data = read(connection, size - HEADER, deadline)?;
         if header[8] & 0x80 == 0 || header[4..8] != id.to_be_bytes() {
@@ -76,16 +76,16 @@ fn request(
         }
         let error = u16::from_be_bytes([header[9], header[10]]);
         if error != 0 {
-            return Err(format!("Android 拒绝布局检查请求（JDWP {error}）").into());
+            return Err(format!("Android rejected the layout inspection request (JDWP {error})").into());
         }
         if data.starts_with(b"FAIL") {
-            return Err("Android 无法抓取所选窗口的布局，窗口可能已经关闭".into());
+            return Err("Android could not capture the selected window's layout. The window may have closed.".into());
         }
         if data.len() < 8
             || !data.starts_with(name)
             || u32::from_be_bytes(data[4..8].try_into().unwrap()) as usize != data.len() - 8
         {
-            return Err("Android 返回了无效的布局检查响应".into());
+            return Err("Android returned an invalid layout inspection response".into());
         }
         return Ok(data.split_off(8));
     }
@@ -98,7 +98,7 @@ fn windows(mut data: &[u8]) -> Result<Vec<String>, Error> {
         Some(u32::from_be_bytes(prefix.try_into().unwrap()) as usize)
     }
 
-    let invalid = || Error::from("Android 返回了无效的窗口列表");
+    let invalid = || Error::from("Android returned an invalid window list");
     let length = count(&mut data)
         .filter(|&n| n <= data.len() / 4)
         .ok_or_else(invalid)?;

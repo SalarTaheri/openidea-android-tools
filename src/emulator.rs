@@ -40,7 +40,7 @@ const DELETE_AVD: &str = concat!(
 require_avdmanager
 config=$(avd_config "$1") || config=
 if [ -n "$config" ] && [ -e "${config%/*}/hardware-qemu.ini.lock" ]; then
-    fail '请先停止模拟器。'
+    fail 'Stop the emulator first.'
 fi
 "$avdmanager" delete avd -n "$1"
 "#
@@ -48,7 +48,7 @@ fi
 const DELETE_IMAGE: &str = concat!(
     include_str!("android-cli.sh"),
     r#"
-cli=$(android_cli_path) || fail '找不到 Android CLI。'
+cli=$(android_cli_path) || fail 'Android CLI not found.'
 "$cli" --sdk="$sdk" sdk remove --ignore-outdated-xmls "$1" </dev/null
 "#
 );
@@ -63,7 +63,7 @@ done
 const REMOTE_IMAGES: &str = concat!(
     include_str!("android-cli.sh"),
     r#"
-cli=$(android_cli_path) || fail '找不到 Android CLI。'
+cli=$(android_cli_path) || fail 'Android CLI not found.'
 "$cli" --sdk="$sdk" sdk list --all 'system-images*'
 "#
 );
@@ -420,26 +420,26 @@ fn compatible_form(profile: &Profile, image: &Image) -> bool {
 
 impl Catalog {
     fn load(project: &Project) -> Result<Self, Error> {
-        let _task = host::begin_task("读取模拟器硬件与系统镜像", true);
-        let output = checked(run(project, PROFILES, &[])?, "读取模拟器硬件配置失败")?;
+        let _task = host::begin_task("Reading emulator hardware and system images", true);
+        let output = checked(run(project, PROFILES, &[])?, "Failed to read emulator hardware profiles")?;
         let arch = output
             .lines()
             .find_map(|line| line.strip_prefix("architecture: "))
             .unwrap_or("");
         let profiles = parse_profiles(&output);
         if profiles.is_empty() {
-            return Err("未找到 Android SDK 的硬件配置".into());
+            return Err("No hardware profiles found in the Android SDK".into());
         }
-        let mut output = checked(run(project, INSTALLED_IMAGES, &[])?, "读取已安装镜像失败")?;
+        let mut output = checked(run(project, INSTALLED_IMAGES, &[])?, "Failed to read installed system images")?;
         let remote = run(project, REMOTE_IMAGES, &[])
-            .and_then(|result| checked(result, "读取远程镜像列表失败"));
+            .and_then(|result| checked(result, "Failed to read the remote system image list"));
         let warning = match remote {
             Ok(available) => {
                 output.push('\n');
                 output.push_str(&available);
                 None
             }
-            Err(error) => Some(message("仍可使用已安装的镜像。", &error.to_string())),
+            Err(error) => Some(message("Installed system images are still available.", &error.to_string())),
         };
         let images = parse_images(arch, &output);
         Ok(Self {
@@ -518,12 +518,12 @@ fn adb(project: &Project, serial: &str, args: &[&str]) -> Result<String, Error> 
         .collect::<Vec<_>>();
     checked(
         project.run_process("adb", &args, None)?,
-        "模拟器 ADB 命令失败",
+        "Emulator ADB command failed",
     )
 }
 
 fn avds(project: &Project, online: &[crate::Device]) -> Result<Vec<Avd>, Error> {
-    let output = checked(run(project, LIST, &[])?, "读取模拟器列表失败")?;
+    let output = checked(run(project, LIST, &[])?, "Failed to read the emulator list")?;
     let mut records: BTreeMap<_, _> = output
         .lines()
         .filter_map(|line| {
@@ -575,7 +575,7 @@ struct ImageUsage {
 fn image_usage(project: &Project, name: &str, package: &str) -> Result<ImageUsage, Error> {
     let output = checked(
         run(project, IMAGE_USERS, &[name, package])?,
-        "检查系统镜像失败",
+        "Failed to check system images",
     )?;
     let mut lines = output.lines();
     let package = lines
@@ -594,10 +594,10 @@ impl Manager {
         let avd = avds(project, &online)?
             .into_iter()
             .find(|avd| avd.name == name)
-            .ok_or("找不到所选模拟器")?;
+            .ok_or("Selected emulator not found")?;
         if avd.serial.is_some() || self.launches.contains_key(name) || self.stopping.contains(name)
         {
-            return Err("请先停止模拟器".into());
+            return Err("Stop the emulator first".into());
         }
         Ok(())
     }
@@ -621,24 +621,24 @@ impl Manager {
         if !package.is_empty() {
             let usage = image_usage(project, name, "")?;
             if usage.package.as_deref() != Some(package) {
-                return Err("System Image 已变化，请重新确认。".into());
+                return Err("The system image has changed. Confirm again.".into());
             }
             if usage.shared {
-                return Err("System Image 正被其他模拟器使用，请取消勾选后重试。".into());
+                return Err("The system image is in use by another emulator. Uncheck it and try again.".into());
             }
         }
 
-        let _task = host::begin_task("删除 Android 模拟器", true);
-        checked(run(project, DELETE_AVD, &[name])?, "删除模拟器失败")?;
+        let _task = host::begin_task("Deleting Android emulator", true);
+        checked(run(project, DELETE_AVD, &[name])?, "Failed to delete emulator")?;
         if avds(project, &[])?.iter().any(|avd| avd.name == name) {
-            return Err("模拟器仍在列表中，删除未完成。".into());
+            return Err("The emulator is still in the list; deletion did not complete.".into());
         }
         let notice = if package.is_empty() {
             None
         } else {
             self.delete_image(project, package)
                 .err()
-                .map(|error| format!("模拟器已删除。{error}"))
+                .map(|error| format!("Emulator deleted. {error}"))
         };
         Ok(format!(
             r#"{{"notice":{}}}"#,
@@ -652,14 +652,14 @@ impl Manager {
     fn delete_image(&self, project: &Project, package: &str) -> Result<(), Error> {
         let usage = image_usage(project, "", package)?;
         if usage.shared {
-            return Err("System Image 正被其他模拟器使用，已保留镜像。".into());
+            return Err("The system image is in use by another emulator, so it was kept.".into());
         }
         if usage.package.as_deref() != Some(package) {
-            return Err("System Image 已变化，请刷新后确认。".into());
+            return Err("The system image has changed. Refresh and confirm again.".into());
         }
         checked(
             run(project, DELETE_IMAGE, &[package])?,
-            "删除 System Image 失败",
+            "Failed to delete the system image",
         )?;
         Ok(())
     }
@@ -688,7 +688,7 @@ impl Manager {
                     Err(error) => error.to_string(),
                     _ => launch.output.clone(),
                 };
-                self.notice = Some(message(&format!("{name} 启动失败"), &detail));
+                self.notice = Some(message(&format!("{name} failed to start"), &detail));
             }
             false
         });
@@ -743,46 +743,46 @@ impl Manager {
 
     fn create(&mut self, project: &Project, input: &[&str]) -> Result<String, Error> {
         let &[name, profile, image, orientation, start] = input else {
-            return Err("模拟器配置不完整".into());
+            return Err("Incomplete emulator configuration".into());
         };
         if self.creation.is_some() {
             // A wizard can be closed by the IDE before it collects the result.
             let _ = self.creation_status(project);
             if self.creation.is_some() {
-                return Err("已有模拟器正在创建".into());
+                return Err("An emulator is already being created".into());
             }
         }
         if !valid_name(name) {
-            return Err("名称须以字母或数字开头，可使用字母、数字、点、下划线和连字符。".into());
+            return Err("The name must start with a letter or digit and may contain letters, digits, dots, underscores, and hyphens.".into());
         }
         if !matches!(orientation, "default" | "portrait" | "landscape")
             || !matches!(start, "0" | "1")
         {
-            return Err("无效的模拟器选项".into());
+            return Err("Invalid emulator options".into());
         }
         let Some(catalog) = &self.catalog else {
-            return Err("请重新读取模拟器配置".into());
+            return Err("Reload the emulator configuration".into());
         };
         let profile = catalog
             .profiles
             .iter()
             .find(|p| p.id == profile)
-            .ok_or("请选择有效的硬件配置")?;
+            .ok_or("Select a valid hardware profile")?;
         let image = catalog
             .images
             .iter()
             .find(|i| i.path == image)
-            .ok_or("请选择有效的系统镜像")?;
+            .ok_or("Select a valid system image")?;
         if !compatible_form(profile, image)
             || (profile.form == Form::Tv && orientation == "portrait")
         {
-            return Err("所选镜像或启动方向与设备类型不兼容".into());
+            return Err("The selected image or orientation is incompatible with the device type".into());
         }
         if avds(project, &[])?
             .iter()
             .any(|avd| avd.name.eq_ignore_ascii_case(name))
         {
-            return Err("已存在同名模拟器".into());
+            return Err("An emulator with the same name already exists".into());
         }
         let task = Launch::start(
             project,
@@ -802,7 +802,7 @@ impl Manager {
 
     fn creation_status(&mut self, project: &Project) -> Result<String, Error> {
         let Some(mut job) = self.creation.take() else {
-            return Err("创建任务已结束，请刷新模拟器列表。".into());
+            return Err("The creation task has finished. Refresh the emulator list.".into());
         };
         let chunk = job.task.poll()?;
         match chunk.status {
@@ -829,7 +829,7 @@ impl Manager {
                         .unwrap_or_else(|| "null".into())
                 ))
             }
-            Some(_) => Err(message("创建模拟器失败", &job.task.output).into()),
+            Some(_) => Err(message("Failed to create emulator", &job.task.output).into()),
         }
     }
 }
@@ -871,7 +871,7 @@ pub fn handle(
             let avd = avds(project, &online)?
                 .into_iter()
                 .find(|avd| avd.name == *name)
-                .ok_or("找不到所选模拟器")?;
+                .ok_or("Selected emulator not found")?;
             let current = panel.emulators.launches.get(&avd.name);
             match *action {
                 "start" if avd.serial.is_none() && current.is_none() => {
@@ -887,7 +887,7 @@ pub fn handle(
                     }
                 }
                 "select" => {
-                    let serial = avd.serial.ok_or("模拟器尚未连接")?;
+                    let serial = avd.serial.ok_or("The emulator is not connected yet")?;
                     if current.is_some()
                         && adb(
                             project,
@@ -897,10 +897,10 @@ pub fn handle(
                         .trim()
                             != "1"
                     {
-                        return Err("模拟器尚未启动完成".into());
+                        return Err("The emulator has not finished booting".into());
                     }
                     if panel.emulators.stopping.contains(*name) {
-                        return Err("模拟器正在停止".into());
+                        return Err("The emulator is stopping".into());
                     }
                     let mut settings = Settings::read(project);
                     settings.device = serial;
@@ -912,7 +912,7 @@ pub fn handle(
             }
             Ok(r#"{}"#.into())
         }
-        _ => Err("无法识别模拟器操作".into()),
+        _ => Err("Unrecognized emulator action".into()),
     }
 }
 

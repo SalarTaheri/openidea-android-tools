@@ -3,7 +3,7 @@ name = "openidea-android-tools"
 version = "1.1.0"
 edition = "2024"
 license = "Apache-2.0"
-repository = "https://github.com/fage-go/openidea-android-tools"
+repository = "https://github.com/SalarTaheri/openidea-android-tools"
 publish = false
 
 [workspace]

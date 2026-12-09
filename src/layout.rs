@@ -21,32 +21,32 @@ pub fn document() -> String {
     format!(
         r#"<style>{}</style>
 <main id="android-layout">
-  <p id="layout-status" role="status">正在打开布局快照…</p>
+  <p id="layout-status" role="status">Opening layout snapshot…</p>
   <div id="layout-columns" hidden>
     <section class="layout-tree-column" aria-labelledby="layout-tree-title">
       <div class="layout-tree-header">
-        <h2 id="layout-tree-title">布局树</h2>
+        <h2 id="layout-tree-title">Layout tree</h2>
         <div class="layout-tree-controls">
-          <input id="layout-tree-filter" type="search" placeholder="筛选类名" aria-label="筛选完整类名" autocomplete="off" spellcheck="false">
-          <label><input id="layout-tree-compact" type="checkbox"><span class="compact-check" aria-hidden="true"></span>精简</label>
+          <input id="layout-tree-filter" type="search" placeholder="Filter class names" aria-label="Filter full class names" autocomplete="off" spellcheck="false">
+          <label><input id="layout-tree-compact" type="checkbox"><span class="compact-check" aria-hidden="true"></span>Compact</label>
         </div>
       </div>
       <div id="layout-tree" tabindex="0" role="region" aria-labelledby="layout-tree-title">
         <ul id="layout-tree-rows"></ul>
-        <p id="layout-tree-empty" role="status" hidden>没有匹配的类</p>
+        <p id="layout-tree-empty" role="status" hidden>No matching classes</p>
       </div>
     </section>
     <div class="layout-detail-column">
       <section class="layout-image-pane" aria-labelledby="layout-window">
         <h2 id="layout-window"></h2>
         <div id="layout-viewport">
-          <div id="layout-screen"><img alt="设备截图"><span id="layout-highlight" hidden></span></div>
+          <div id="layout-screen"><img alt="Device screenshot"><span id="layout-highlight" hidden></span></div>
         </div>
       </section>
       <section class="layout-property-pane" aria-labelledby="layout-properties-title">
         <div class="layout-property-header">
-          <h2 id="layout-properties-title">View 属性</h2>
-          <input id="layout-property-filter" type="search" placeholder="筛选属性" aria-label="筛选属性" autocomplete="off" spellcheck="false">
+          <h2 id="layout-properties-title">View properties</h2>
+          <input id="layout-property-filter" type="search" placeholder="Filter properties" aria-label="Filter properties" autocomplete="off" spellcheck="false">
         </div>
         <div id="layout-properties"></div>
       </section>
@@ -64,8 +64,8 @@ pub fn send_snapshot(ctx: &Invocation, request: &str) -> Result<(), Error> {
     };
     let prefix = format!("layout\n{id}\n");
     let read = || {
-        let project = ctx.project().ok_or("请先打开布局文件所在的项目")?;
-        let editor = ctx.editor().ok_or("请选择布局文件")?;
+        let project = ctx.project().ok_or("Open the project containing the layout file first")?;
+        let editor = ctx.editor().ok_or("Select a layout file")?;
         project.read_file(&editor.path())
     };
     let payload = match read() {
@@ -89,7 +89,7 @@ pub fn send_snapshot(ctx: &Invocation, request: &str) -> Result<(), Error> {
 
 pub fn capture(project: &Project, serial: &str) -> Result<Snapshot, Error> {
     if serial.is_empty() {
-        return Err("请先选择在线 Android 设备".into());
+        return Err("Select an online Android device first".into());
     }
     let api = adb(
         project,
@@ -97,15 +97,15 @@ pub fn capture(project: &Project, serial: &str) -> Result<Snapshot, Error> {
         &["shell", "getprop", "ro.build.version.sdk"],
     )?;
     if api.trim().parse::<u32>().unwrap_or_default() < 23 {
-        return Err("V2 布局检查要求 Android 6.0（API 23）或以上".into());
+        return Err("V2 layout inspection requires Android 6.0 (API 23) or later".into());
     }
     let activity = foreground(project, serial)?;
     let pid = activity_pid(project, serial, &activity)?;
-    let (_, class) = activity.split_once('/').ok_or("无法识别应用窗口")?;
+    let (_, class) = activity.split_once('/').ok_or("Unable to identify the app window")?;
     let (window, data) = {
         let forward = Forward::open(project, serial, pid)?;
         let connection = host::ipc_connect(&forward.ipc_name).map_err(|error| {
-            format!("无法打开布局检查连接，请检查插件的本地 Socket 权限：{error}")
+            format!("Unable to open the layout inspection connection. Check the plugin's local socket permission: {error}")
         })?;
         jdwp::capture(&connection, class)?
     };
@@ -117,10 +117,10 @@ pub fn capture(project: &Project, serial: &str) -> Result<Snapshot, Error> {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
     {
-        return Err("设备未返回有效的 PNG 截图".into());
+        return Err("The device did not return a valid PNG screenshot".into());
     }
     if foreground(project, serial)? != activity {
-        return Err("采集期间前台应用发生变化，请重新检查布局".into());
+        return Err("The foreground app changed during capture. Inspect the layout again.".into());
     }
     Ok(Snapshot {
         activity: class.rsplit('.').next().unwrap_or(class).to_owned(),
@@ -138,7 +138,7 @@ fn foreground(project: &Project, serial: &str) -> Result<String, Error> {
     )?;
     foreground_component(&activities)
         .map(str::to_owned)
-        .ok_or_else(|| "未找到设备的前台应用".into())
+        .ok_or_else(|| "No foreground app found on the device".into())
 }
 
 fn foreground_component(activities: &str) -> Option<&str> {
@@ -182,13 +182,13 @@ fn activity_pid(project: &Project, serial: &str, component: &str) -> Result<u32,
     }) {
         return Ok(pid);
     }
-    let (package, _) = component.split_once('/').ok_or("无法识别前台应用包名")?;
+    let (package, _) = component.split_once('/').ok_or("Unable to identify the foreground app package")?;
     let pids = adb(project, serial, &["shell", "pidof", package])?;
     pids.trim()
         .parse::<u32>()
         .ok()
         .filter(|&pid| pid != 0)
-        .ok_or_else(|| "无法确定前台 Activity 的进程，请打开目标应用后重试".into())
+        .ok_or_else(|| "Unable to determine the foreground activity's process. Open the target app and try again.".into())
 }
 
 fn adb(project: &Project, serial: &str, args: &[&str]) -> Result<String, Error> {
@@ -217,8 +217,8 @@ fn checked(output: ProcessOutput) -> Result<String, Error> {
         .stderr
         .lines()
         .find(|line| !line.trim().is_empty())
-        .unwrap_or("无进程输出");
-    Err(format!("布局检查命令失败：{detail}").into())
+        .unwrap_or("no process output");
+    Err(format!("Layout inspection command failed: {detail}").into())
 }
 
 struct Forward<'a> {
@@ -237,7 +237,7 @@ fn socket_paths(mktemp_output: &str) -> Result<(String, String), Error> {
         .filter(|(directory, name)| {
             directory.starts_with('/') && name.starts_with("openidea-android-layout-")
         })
-        .ok_or("无法确定布局检查的临时 Socket 路径")?;
+        .ok_or("Unable to determine the temporary socket path for layout inspection")?;
     // Keep the authorization request relative to the same host prefix as the manifest.
     let path = format!("{}/{name}", directory.trim_end_matches('/'));
     Ok((path, format!("$TMPDIR/{name}")))
@@ -247,7 +247,7 @@ impl<'a> Forward<'a> {
     fn open(project: &'a Project, serial: &'a str, pid: u32) -> Result<Self, Error> {
         let path = shell(
             project,
-            r#"mktemp "${TMPDIR:?需要本机临时目录}/openidea-android-layout-XXXXXXXXXX""#,
+            r#"mktemp "${TMPDIR:?A local temporary directory is required}/openidea-android-layout-XXXXXXXXXX""#,
             &[],
         )?;
         let (path, ipc_name) = socket_paths(&path)?;
@@ -270,7 +270,7 @@ impl<'a> Forward<'a> {
                 &format!("jdwp:{pid}"),
             ],
         )
-        .map_err(|error| format!("无法连接前台应用的调试进程，请运行 Debug 版应用：{error}"))?;
+        .map_err(|error| format!("Unable to connect to the foreground app's debug process. Run a debuggable build of the app: {error}"))?;
         forward.bound = true;
         Ok(forward)
     }
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn serves_snapshot_chunks_without_splitting_utf8_or_injecting_html() {
         let mock = openidea_plugin::mock::MockHost::install().with_capabilities(&["project.read"]);
-        let payload = "a".repeat((1 << 20) - 1) + "界</script>";
+        let payload = "a".repeat((1 << 20) - 1) + "€</script>";
         mock.open_editor("/project/example.oialayout", "text", &payload, &[]);
         send_snapshot(&mock.invocation(), "editor-request\n").unwrap();
         let messages = mock.view_messages();

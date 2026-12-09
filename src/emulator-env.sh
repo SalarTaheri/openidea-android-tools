@@ -14,13 +14,13 @@ for candidate in "$hint" "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}"     "${HOME
         break
     fi
 done
-[ -n "$sdk" ] || fail '找不到 Android SDK，请检查项目 local.properties 或 ANDROID_HOME。'
+[ -n "$sdk" ] || fail 'Android SDK not found. Check the project local.properties or ANDROID_HOME.'
 export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
 emulator=$sdk/emulator/emulator
 if [ ! -x "$emulator" ] && [ -x "$emulator.exe" ]; then emulator=$emulator.exe; fi
 
 require_emulator() {
-    [ -x "$emulator" ] || fail '请在 Android SDK 中安装 Android Emulator（emulator 包）。'
+    [ -x "$emulator" ] || fail 'Install Android Emulator (the emulator package) in the Android SDK.'
 }
 
 avd_homes() {

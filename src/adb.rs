@@ -8,7 +8,7 @@ use std::fmt::Write;
 
 fn arguments(line: &str) -> Result<Vec<String>, Error> {
     if line.len() > 4096 || line.contains(['\r', '\n', '\0']) {
-        return Err("请输入一行有效的 ADB 命令".into());
+        return Err("Enter a valid single-line ADB command".into());
     }
     let mut args = Vec::new();
     let mut current = String::new();
@@ -18,7 +18,7 @@ fn arguments(line: &str) -> Result<Vec<String>, Error> {
     while let Some(c) = chars.next() {
         match c {
             '\\' if quote != Some('\'') => {
-                current.push(chars.next().ok_or("ADB 命令末尾有未完成的转义")?);
+                current.push(chars.next().ok_or("Unfinished escape sequence at the end of the ADB command")?);
                 in_argument = true;
             }
             '\'' | '"' if quote.is_none() => {
@@ -39,16 +39,16 @@ fn arguments(line: &str) -> Result<Vec<String>, Error> {
         }
     }
     if quote.is_some() {
-        return Err("ADB 命令有未闭合的引号".into());
+        return Err("ADB command has an unclosed quote".into());
     }
     if in_argument {
         args.push(current);
     }
     match args.first() {
-        None => Err("请输入 ADB 命令".into()),
-        Some(command) if command == "adb" => Err("请输入 ADB 子命令".into()),
+        None => Err("Enter an ADB command".into()),
+        Some(command) if command == "adb" => Err("Enter an ADB subcommand".into()),
         Some(command) if command.is_empty() || command.starts_with('-') => {
-            Err("请从 ADB 子命令开始输入，设备由上方选择器指定".into())
+            Err("Start with an ADB subcommand; select the device above".into())
         }
         _ => Ok(args),
     }
@@ -63,7 +63,7 @@ pub fn execute(project: &Project, serial: &str, line: &str) -> Result<ProcessOut
         .unwrap_or(line);
     let args = arguments(line)?;
     if serial.is_empty() {
-        return Err("请先选择在线 Android 设备".into());
+        return Err("Select an online Android device first".into());
     }
     let args = ["-s".into(), serial.into()]
         .into_iter()
@@ -97,7 +97,7 @@ pub fn message(result: Result<ProcessOutput, Error>) -> String {
 pub fn copy_result(output: &str) -> Result<(), Error> {
     // OpenIDEA 0.1.51 clips the host clipboard payload at 1 MiB.
     if output.len() > 1 << 20 {
-        return Err("输出超过剪贴板接口的 1 MiB 限制，可选中文本分段复制。".into());
+        return Err("Output exceeds the clipboard interface's 1 MiB limit; select the text and copy it in segments.".into());
     }
     host::copy_to_clipboard(output)
 }
@@ -158,7 +158,7 @@ mod tests {
     #[test]
     fn copies_exact_output_and_refuses_to_clip_large_results() {
         let mock = openidea_plugin::mock::MockHost::install().with_capabilities(&["clipboard"]);
-        let output = "第一行\nSecond line\n";
+        let output = "First line\nSecond line\n";
         copy_result(output).unwrap();
         assert_eq!(mock.clipboard().as_deref(), Some(output));
         assert!(copy_result(&"x".repeat((1 << 20) + 1)).is_err());

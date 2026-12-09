@@ -2,8 +2,8 @@ id = "fage.android-tools"
 name = "Android Tools"
 version = "1.1.0"
 description = "Run Android apps, manage virtual devices, inspect layouts, and execute ADB commands."
-authors = ["Fage"]
-homepage = "https://github.com/fage-go/openidea-android-tools"
+authors = ["SalarTaheri"]
+homepage = "https://github.com/SalarTaheri/openidea-android-tools"
 license = "Apache-2.0"
 categories = ["tools"]
 icon = "web/android.svg"
@@ -17,7 +17,7 @@ optional = ["ipc:$TMPDIR/openidea-android-layout-*"]
 
 [[contributes.commands]]
 id = "select-device"
-title = "选择 Android 设备"
+title = "Select Android device"
 category = "Android"
 icon = "web/android.svg"
 
@@ -31,7 +31,7 @@ web = "web/panel.html"
 
 [[contributes.customEditors]]
 id = "layout-inspector"
-title = "Android 布局检查"
+title = "Android Layout Inspector"
 patterns = ["*.oialayout"]
 priority = "default"
 

@@ -24,10 +24,10 @@
   const dialogError = editor.querySelector("#emulator-create-error");
   const warning = editor.querySelector("#emulator-catalog-warning");
   const forms = {
-    phone: "手机", tablet: "平板", tv: "电视",
-    wear: "Wear OS", automotive: "车载", desktop: "桌面",
+    phone: "Phone", tablet: "Tablet", tv: "TV",
+    wear: "Wear OS", automotive: "Automotive", desktop: "Desktop",
   };
-  const states = { running: "运行中", stopped: "已停止", starting: "启动中", stopping: "停止中" };
+  const states = { running: "Running", stopped: "Stopped", starting: "Starting", stopping: "Stopping" };
   const pending = new Map();
   const apiSort = new Intl.Collator(undefined, { numeric: true });
   let managerScope;
@@ -47,7 +47,7 @@
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
         pending.delete(id);
-        reject(new Error("未收到模拟器操作结果，请重试。"));
+        reject(new Error("No emulator operation result received. Try again."));
       }, fields[0] === "catalog" ? 90_000 : 25_000);
       pending.set(id, { resolve, reject, timeout, scope: projectScope });
       window.openidea.postMessage(["emulator", id, ...fields].join("\n"));
@@ -68,7 +68,7 @@
       if (data.error) request.reject(new Error(data.error));
       else request.resolve(data);
     } catch {
-      request.reject(new Error("无法读取模拟器操作结果。"));
+      request.reject(new Error("Unable to read the emulator operation result."));
     }
   });
 
@@ -95,7 +95,7 @@
     const selected = find("#device")?.value;
     if (!rows.length) {
       const empty = document.createElement("p");
-      empty.textContent = "暂无模拟器";
+      empty.textContent = "No emulators";
       list.replaceChildren(empty);
       return;
     }
@@ -117,17 +117,17 @@
       controls.className = "record-actions";
       if (avd.state === "running") {
         const active = avd.serial === selected;
-        controls.append(action(active ? "当前设备" : "设为设备", "select", avd.name, active));
+        controls.append(action(active ? "Current device" : "Set as device", "select", avd.name, active));
       }
       if (avd.state === "stopped") {
         const remove = action("", "delete", avd.name);
         remove.className = "icon-button delete";
-        remove.title = "删除模拟器";
-        remove.setAttribute("aria-label", "删除模拟器 " + avd.name);
+        remove.title = "Delete emulator";
+        remove.setAttribute("aria-label", "Delete emulator " + avd.name);
         remove.append(trashIcon.content.cloneNode(true));
-        controls.append(action("启动", "start", avd.name), remove);
+        controls.append(action("Start", "start", avd.name), remove);
       } else {
-        controls.append(action("停止", "stop", avd.name, avd.state === "stopping"));
+        controls.append(action("Stop", "stop", avd.name, avd.state === "stopping"));
       }
       li.append(label, controls);
       records.append(li);
@@ -201,14 +201,14 @@
     const tags = { default: "AOSP", google_apis: "Google APIs", google_apis_playstore: "Google Play",
       "google-tv": "Google TV", "android-tv": "Android TV" };
     const tag = tags[item.tag] ?? item.tag;
-    return tag + " · " + item.abi + (item.installed ? " · 已安装" : " · 待下载");
+    return tag + " · " + item.abi + (item.installed ? " · Installed" : " · Not downloaded");
   }
 
   function imageOptions() {
     const matches = candidates().filter(item => item.api === api.value)
       .sort((a, b) => Number(b.installed) - Number(a.installed) || a.tag.localeCompare(b.tag));
     options(image, matches.map(item => [item.path, imageLabel(item)]));
-    if (!image.value) image.add(new Option("没有兼容的系统镜像", ""));
+    if (!image.value) image.add(new Option("No compatible system images", ""));
     image.disabled = !image.value;
     next.disabled = !image.value;
   }
@@ -228,7 +228,7 @@
       const installed = apis.find(version => images.some(item => item.api === version && item.installed));
       options(api, apis.map(version => [version, "API " + version]),
         apis.includes(api.value) ? api.value : installed);
-      if (!api.value) api.add(new Option("没有兼容的 Android 版本", ""));
+      if (!api.value) api.add(new Option("No compatible Android versions", ""));
       api.disabled = !api.value;
       warning.textContent = catalog.warning ?? "";
       warning.hidden = !catalog.warning;
@@ -244,8 +244,8 @@
         profile.selectedOptions[0].textContent + " · API " + selected.api + " · " + imageLabel(selected);
       next.disabled = false;
     }
-    next.textContent = step < 2 ? "下一步" :
-      catalog.images.find(item => item.path === image.value).installed ? "创建" : "下载并创建";
+    next.textContent = step < 2 ? "Next" :
+      catalog.images.find(item => item.path === image.value).installed ? "Create" : "Download and create";
   }
 
   function setCreating(value) {
@@ -261,9 +261,9 @@
 
   function updateCreationProgress(phase, percent) {
     const label = {
-      download: "正在下载系统镜像",
-      unpack: "正在解压系统镜像",
-      create: "正在创建模拟器",
+      download: "Downloading system image",
+      unpack: "Extracting system image",
+      create: "Creating emulator",
     }[phase];
     if (!label) return;
     const hasPercent = Number.isInteger(percent) && percent >= 0 && percent <= 100;
@@ -306,7 +306,7 @@
   async function create() {
     name.value = name.value.trim();
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name.value)) {
-      showError(new Error("名称须以字母或数字开头，可使用点、下划线和连字符。"));
+      showError(new Error("The name must start with a letter or digit and may contain dots, underscores, and hyphens."));
       name.focus();
       return;
     }
@@ -352,8 +352,8 @@
       deleteImagePath.textContent = result.image ?? "";
       deleteImagePath.hidden = !result.image;
       deleteImage.disabled = !result.image || result.shared;
-      const hint = result.shared ? "此镜像还被其他模拟器使用。" :
-        result.image ? "" : "未找到可随模拟器删除的 System Image。";
+      const hint = result.shared ? "This image is also used by another emulator." :
+        result.image ? "" : "No system image was found to delete with the emulator.";
       deleteHint.textContent = hint;
       deleteHint.hidden = !hint;
       deleteConfirm.disabled = false;

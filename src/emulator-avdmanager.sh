@@ -10,7 +10,7 @@ require_avdmanager() {
             break
         fi
     done
-    [ -n "$avdmanager" ] || fail '请在 Android SDK 中安装 SDK Command-line Tools（cmdline-tools;latest 包）。'
+    [ -n "$avdmanager" ] || fail 'Install SDK Command-line Tools (the cmdline-tools;latest package) in the Android SDK.'
     if [ "$(uname -s)" = Darwin ]; then
         sdk_java=$(/usr/libexec/java_home -v '17+' 2>/dev/null || :)
         studio='/Applications/Android Studio.app/Contents/jbr/Contents/Home'

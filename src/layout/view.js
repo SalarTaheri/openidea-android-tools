@@ -15,17 +15,17 @@ const filter = layout.querySelector("#layout-property-filter");
 const highlight = layout.querySelector("#layout-highlight");
 const collapsedGroups = new Set();
 const groupLabels = new Map([
-  ["basic", "基本信息"],
-  ["meta", "元数据"],
-  ["layout", "布局"],
-  ["measurement", "尺寸测量"],
-  ["drawing", "绘制"],
-  ["scrolling", "滚动"],
-  ["text", "文本"],
-  ["focus", "焦点"],
-  ["accessibility", "无障碍"],
-  ["theme", "主题"],
-  ["misc", "其他"],
+  ["basic", "General"],
+  ["meta", "Metadata"],
+  ["layout", "Layout"],
+  ["measurement", "Measurement"],
+  ["drawing", "Drawing"],
+  ["scrolling", "Scrolling"],
+  ["text", "Text"],
+  ["focus", "Focus"],
+  ["accessibility", "Accessibility"],
+  ["theme", "Theme"],
+  ["misc", "Other"],
 ]);
 let views = [];
 let selection;
@@ -156,7 +156,7 @@ function showProperties() {
   }
   if (!groups.size) {
     const empty = document.createElement("p");
-    empty.textContent = query ? "没有匹配的属性" : "暂无属性";
+    empty.textContent = query ? "No matching properties" : "No properties";
     content.append(empty);
   }
   properties.replaceChildren(content);
@@ -242,7 +242,7 @@ window.openidea.onMessage(message => {
     try {
       showSnapshot(JSON.parse(chunks.join("")));
     } catch {
-      showError("无法打开布局快照，请在 Android 面板重新抓取布局。");
+      showError("Unable to open the layout snapshot. Capture the layout again from the Android panel.");
     }
   } else if (data.startsWith("error\n")) {
     showError(data.slice(6));

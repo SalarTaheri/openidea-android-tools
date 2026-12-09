@@ -22,7 +22,7 @@ pub fn contents(
     layouts: Result<Vec<history::Layout>, Error>,
     commands: Result<Vec<String>, Error>,
 ) -> String {
-    let mut device_options = option("", "选择设备", saved.device.is_empty());
+    let mut device_options = option("", "Select device", saved.device.is_empty());
     let mut online = false;
     for device in &panel.devices {
         if device.online() {
@@ -31,7 +31,7 @@ pub fn contents(
             device_options.push_str(&option(&device.serial, &device.label(), selected));
         } else if device.serial != saved.device {
             let state = if device.state == "unauthorized" {
-                "未授权"
+                "Unauthorized"
             } else {
                 &device.state
             };
@@ -45,11 +45,11 @@ pub fn contents(
         }
     }
     if !saved.device.is_empty() && !online {
-        device_options.push_str(&option(&saved.device, "所选设备不可用", true));
+        device_options.push_str(&option(&saved.device, "Selected device is unavailable", true));
     }
 
     let module = saved.module(modules);
-    let mut module_options = option("", "选择应用模块", module.is_empty());
+    let mut module_options = option("", "Select app module", module.is_empty());
     for path in modules.keys() {
         module_options.push_str(&option(path, path, path == module));
     }
@@ -60,7 +60,7 @@ pub fn contents(
         .unwrap_or_default();
     let selected_variant = saved.variant(module, Some(variants));
     let variant_options = if variants.is_empty() {
-        option("", "暂无可选构建变体", true)
+        option("", "No build variants available", true)
     } else {
         variants
             .iter()
@@ -72,19 +72,19 @@ pub fn contents(
     let online_hidden = if online { "" } else { " hidden" };
     let settings_header = section_header(
         "settings",
-        "设备配置",
-        r#"<button type="button" class="primary" data-action="refresh-config">应用</button>"#,
+        "Device configuration",
+        r#"<button type="button" class="primary" data-action="refresh-config">Apply</button>"#,
     );
     let capture_button = format!(
-        r#"<button type="button" class="primary" data-action="inspect-layout"{device_disabled}>抓取</button>"#
+        r#"<button type="button" class="primary" data-action="inspect-layout"{device_disabled}>Capture</button>"#
     );
     let emulator_header = section_header(
         "emulator",
-        "模拟器管理",
-        r#"<button type="button" class="primary" id="emulator-new" disabled>新建</button>"#,
+        "Emulator management",
+        r#"<button type="button" class="primary" id="emulator-new" disabled>New</button>"#,
     );
-    let layout_header = section_header("layout", "布局检查", &capture_button);
-    let adb_header = section_header("adb", "ADB 命令", "");
+    let layout_header = section_header("layout", "Layout inspection", &capture_button);
+    let adb_header = section_header("adb", "ADB commands", "");
 
     let mut html = String::new();
     write!(
@@ -93,18 +93,18 @@ pub fn contents(
 {settings_header}
 <div id="settings-content" class="section-content">
 <form id="android-form">
-<label for="device">设备</label>
+<label for="device">Device</label>
 <div class="select-wrap device-select">
   <select id="device" aria-describedby="device-state">{device_options}</select>
-  <span id="device-state"{online_hidden}>已连接</span>
+  <span id="device-state"{online_hidden}>Connected</span>
 </div>
 <div class="module-variant-row">
   <div>
-    <label for="module">应用模块</label>
+    <label for="module">App module</label>
     <div class="select-wrap"><select id="module">{module_options}</select></div>
   </div>
   <div>
-    <label for="variant">构建变体</label>
+    <label for="variant">Build variant</label>
     <div class="select-wrap"><select id="variant"{variant_disabled}>{variant_options}</select></div>
   </div>
 </div>
@@ -132,7 +132,7 @@ pub fn contents(
 <section aria-labelledby="layout-title">
 {layout_header}
 <div id="layout-content" class="section-content">
-<h3 id="layout-history-title">历史布局</h3>
+<h3 id="layout-history-title">Layout history</h3>
 <div id="layout-history" class="history-scroll" role="region" aria-labelledby="layout-history-title" tabindex="0">{}</div>
 </div>
 </section>
@@ -140,10 +140,10 @@ pub fn contents(
 {adb_header}
 <div id="adb-content" class="section-content">
 <div id="adb-entry">
-  <label class="command-input"><span aria-hidden="true">adb</span><input id="adb-command" aria-label="ADB 命令" placeholder="shell wm size" autocomplete="off" spellcheck="false" maxlength="4096"></label>
-  <button type="button" class="primary" id="adb-submit" data-action="execute-adb"{device_disabled}>执行</button>
+  <label class="command-input"><span aria-hidden="true">adb</span><input id="adb-command" aria-label="ADB command" placeholder="shell wm size" autocomplete="off" spellcheck="false" maxlength="4096"></label>
+  <button type="button" class="primary" id="adb-submit" data-action="execute-adb"{device_disabled}>Run</button>
 </div>
-<h3 id="adb-history-title">历史命令</h3>
+<h3 id="adb-history-title">Command history</h3>
 <div id="adb-history" class="history-scroll" role="region" aria-labelledby="adb-history-title" tabindex="0">{}</div>
 </div>
 </section>"#, layout_rows(layouts), command_rows(commands, device_disabled)).expect("write to String");
@@ -153,7 +153,7 @@ pub fn contents(
 fn layout_rows(records: Result<Vec<history::Layout>, Error>) -> String {
     let records = match records {
         Ok(records) if !records.is_empty() => records,
-        Ok(_) => return "<p>暂无布局记录</p>".into(),
+        Ok(_) => return "<p>No layout snapshots yet</p>".into(),
         Err(error) => return format!("<p>{}</p>", escape(&error.to_string())),
     };
     let mut html = String::from(r#"<ul class="history">"#);
@@ -165,9 +165,9 @@ fn layout_rows(records: Result<Vec<history::Layout>, Error>) -> String {
   {FILE}
   <div class="record-label"><span title="{filename}">{name}.oialayout</span><time data-time="{id}"></time></div>
   <div class="record-actions">
-    <button type="button" data-action="open-layout" data-value="{id}">打开布局</button>
-    <button type="button" data-action="export-layout" data-value="{id}">{DOWNLOAD}导出</button>
-    <button type="button" class="icon-button delete" data-action="delete-layout" data-value="{id}" aria-label="删除 {name} 布局记录" title="删除布局记录">{TRASH}</button>
+    <button type="button" data-action="open-layout" data-value="{id}">Open layout</button>
+    <button type="button" data-action="export-layout" data-value="{id}">{DOWNLOAD}Export</button>
+    <button type="button" class="icon-button delete" data-action="delete-layout" data-value="{id}" aria-label="Delete {name} layout snapshot" title="Delete layout snapshot">{TRASH}</button>
   </div>
 </li>"#).expect("write to String");
     }
@@ -178,7 +178,7 @@ fn layout_rows(records: Result<Vec<history::Layout>, Error>) -> String {
 fn command_rows(records: Result<Vec<String>, Error>, device_disabled: &str) -> String {
     let records = match records {
         Ok(records) if !records.is_empty() => records,
-        Ok(_) => return "<p>暂无命令记录</p>".into(),
+        Ok(_) => return "<p>No commands yet</p>".into(),
         Err(error) => return format!("<p>{}</p>", escape(&error.to_string())),
     };
     let mut html = String::from(r#"<ul class="history">"#);
@@ -187,8 +187,8 @@ fn command_rows(records: Result<Vec<String>, Error>, device_disabled: &str) -> S
         write!(html, r#"<li>
   <code class="record-label" title="adb {command}">adb {command}</code>
   <div class="record-actions">
-    <button type="button" class="run-command" data-action="run-command" data-value="{command}"{device_disabled}>▶ 执行</button>
-    <button type="button" class="icon-button delete" data-action="delete-command" data-value="{command}" aria-label="删除 adb {command} 命令记录" title="删除命令记录">{TRASH}</button>
+    <button type="button" class="run-command" data-action="run-command" data-value="{command}"{device_disabled}>▶ Run</button>
+    <button type="button" class="icon-button delete" data-action="delete-command" data-value="{command}" aria-label="Delete adb {command} command from history" title="Delete command from history">{TRASH}</button>
   </div>
 </li>"#).expect("write to String");
     }

@@ -24,7 +24,7 @@ if [ -f "$config" ]; then
 fi
 case "$module" in
     :*) ;;
-    *) fail '请在 Android 工具窗口选择应用模块。' ;;
+    *) fail 'Select an app module in the Android tool window.' ;;
 esac
 variants=.gradle/openidea-android-tools.variants
 if [ -r "$variants" ]; then
@@ -41,19 +41,19 @@ if [ -r "$variants" ]; then
 else
     variant=${preferred:-$variant}
 fi
-case "$variant" in ''|*[!a-zA-Z0-9_-]*) fail '请刷新配置并选择当前模块支持的构建变体。' ;; esac
-case "$action" in build|install|run) ;; *) fail '未知的 Android 操作。' ;; esac
+case "$variant" in ''|*[!a-zA-Z0-9_-]*) fail 'Refresh config and select a supported build variant.' ;; esac
+case "$action" in build|install|run) ;; *) fail 'Unknown Android action.' ;; esac
 
 if [ "$action" != "build" ]; then
-    [ -n "$serial" ] || fail '请在 Android 工具窗口选择部署设备。'
+    [ -n "$serial" ] || fail 'Select a deployment device in the Android tool window.'
     adb_path=$(command -v adb || :)
     if [ -z "$adb_path" ]; then
         sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}
         adb_path=$sdk/platform-tools/adb
     fi
-    [ -x "$adb_path" ] || fail '找不到 ADB，请检查 Android SDK。'
+    [ -x "$adb_path" ] || fail 'ADB not found. Check the Android SDK.'
     state=$("$adb_path" -s "$serial" get-state 2>/dev/null || :)
-    [ "$state" = "device" ] || fail "设备 $serial 未连接或未授权，请重新选择。"
+    [ "$state" = "device" ] || fail "Device $serial is offline or unauthorized. Select it again."
 fi
 
 wrapper_config=gradle/wrapper/gradle-wrapper.properties
@@ -76,7 +76,7 @@ if [ "$action" = "build" ]; then
     exit
 fi
 
-android_cli=$(android_cli_path) || fail '找不到 Android CLI，请检查 PATH 或 ~/.local/bin/android。'
+android_cli=$(android_cli_path) || fail 'Android CLI not found. Check PATH or ~/.local/bin/android.'
 
 if [ "$legacy" != "true" ]; then
     exec "$android_cli" "$action" "$module@$variant" "--device=$serial"
@@ -91,7 +91,7 @@ printf '%s\n' "$legacy_init" > "$tmp_dir/apks.gradle"
 run_gradle "$assemble_task" -I "$tmp_dir/apks.gradle" \
     "-PopenideaAndroidModule=$module" "-PopenideaAndroidVariant=$variant" \
     "-PopenideaAndroidApkPath=$tmp_dir/apk-path"
-[ -s "$tmp_dir/apk-path" ] || fail 'Gradle 未返回当前构建变体的 APK 路径。'
+[ -s "$tmp_dir/apk-path" ] || fail 'Gradle did not return an APK path for this variant.'
 IFS= read -r apk < "$tmp_dir/apk-path"
-[ -f "$apk" ] || fail '构建结束后没有找到 APK。'
+[ -f "$apk" ] || fail 'No APK was found after the build.'
 "$android_cli" "$action" "--apks=$apk" "--device=$serial"

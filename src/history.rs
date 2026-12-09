@@ -76,7 +76,7 @@ pub fn save_layout(project: &Project, activity: &str, payload: &str) -> Result<L
     let mut layouts = layouts(project)?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_err(|_| "无法获取布局抓取时间")?
+        .map_err(|_| "Unable to determine the layout capture time")?
         .as_millis() as u64;
     let id = layouts
         .iter()
@@ -87,7 +87,7 @@ pub fn save_layout(project: &Project, activity: &str, payload: &str) -> Result<L
     let record = Layout { id, name };
     let path = record.path();
     if project.exists(&path)? {
-        return Err("同名布局文件已存在，请重新抓取".into());
+        return Err("A layout file with the same name already exists. Capture the layout again.".into());
     }
     layouts.insert(0, record);
     // A failed snapshot write leaves no visible row. The next index write drops it.
@@ -101,13 +101,13 @@ pub fn open_layout(record: &Layout) -> Result<(), Error> {
 }
 
 pub fn layout_action(project: &Project, action: &str, id: &str) -> Result<(), Error> {
-    let id = id.parse::<u64>().map_err(|_| "无效的布局记录")?;
+    let id = id.parse::<u64>().map_err(|_| "Invalid layout record")?;
     let mut records = layouts(project)?;
     let Some(position) = records.iter().position(|record| record.id == id) else {
         return if action == "delete-layout" {
             Ok(())
         } else {
-            Err("布局记录已不存在".into())
+            Err("The layout record no longer exists".into())
         };
     };
     let record = &records[position];
@@ -119,13 +119,13 @@ pub fn layout_action(project: &Project, action: &str, id: &str) -> Result<(), Er
             records.remove(position);
             save_layouts(project, &records)
         }
-        _ => Err("无效的布局操作".into()),
+        _ => Err("Invalid layout action".into()),
     }
 }
 
 fn export_layout(project: &Project, record: &Layout) -> Result<(), Error> {
     let root = project.root()?;
-    let Some(directory) = host::pick_directory("选择项目内的布局导出目录", Some(&root))?
+    let Some(directory) = host::pick_directory("Select a layout export directory inside the project", Some(&root))?
     else {
         return Ok(());
     };
@@ -134,13 +134,13 @@ fn export_layout(project: &Project, record: &Layout) -> Result<(), Error> {
         .to_string_lossy()
         .into_owned();
     if project.exists(&destination)? {
-        return Err("导出目录已存在同名文件，请选择其他目录".into());
+        return Err("A file with the same name already exists in the export directory. Choose another directory.".into());
     }
     let payload = project.read_file(&record.path())?;
     project.write_file(&destination, &payload)?;
     host::notify(
         openidea_plugin::NotificationLevel::Info,
-        "布局已导出",
+        "Layout exported",
         &destination,
     );
     Ok(())
@@ -168,7 +168,7 @@ rm -f -- "$3"
     if result.status == Some(0) {
         Ok(())
     } else {
-        Err(format!("无法删除布局文件 {}", result.stderr.trim()).into())
+        Err(format!("Unable to delete the layout file: {}", result.stderr.trim()).into())
     }
 }
 

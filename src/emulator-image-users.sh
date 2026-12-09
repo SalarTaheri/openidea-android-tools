@@ -9,7 +9,7 @@ image_path() {
 target=
 if [ -n "$1" ]; then target=$(avd_config "$1") || :; fi
 if [ -n "$target" ] && [ -e "${target%/*}/hardware-qemu.ini.lock" ]; then
-    fail '请先停止模拟器。'
+    fail 'Stop the emulator first.'
 fi
 
 if [ -n "$target" ]; then

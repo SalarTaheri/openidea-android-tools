@@ -53,7 +53,7 @@ function setBusy(action, value = "", trigger) {
       captureRequest = undefined;
       finishAction();
       const status = panel.querySelector("#panel-status");
-      status.textContent = "未收到抓取结果，请重试。";
+      status.textContent = "No capture result received. Try again.";
       status.hidden = false;
     }, 15_000);
     window.openidea.postMessage(action + "\n" + captureRequest + "\n");
@@ -125,7 +125,7 @@ function updateInstallCommand() {
   output.hidden = !command;
   const action = environment.querySelector('[data-action="copy-install-command"]');
   action.disabled = !command;
-  action.textContent = "复制命令";
+  action.textContent = "Copy command";
 }
 
 function showEnvironment(html) {
@@ -156,13 +156,13 @@ function execute(command) {
   execution = id;
   displayedResult = undefined;
   copyButton.disabled = true;
-  copyButton.title = "复制结果";
+  copyButton.title = "Copy result";
   copyButton.removeAttribute("data-copied");
   copyStatus.textContent = "";
   copyStatus.removeAttribute("data-error");
   dialog.querySelector("#adb-result-command").textContent = "adb " + normalized;
   dialog.querySelector("#adb-result-device").textContent = panel.querySelector("#device").selectedOptions[0].textContent;
-  resultStatus.textContent = "执行中…";
+  resultStatus.textContent = "Running…";
   resultStatus.dataset.state = "running";
   resultOutput.textContent = "";
   dialog.showModal();
@@ -172,12 +172,12 @@ function execute(command) {
 function showResult(result) {
   const output = result.error ?? [result.stdout, result.stderr].filter(Boolean).join("\n");
   if (result.error) {
-    resultStatus.textContent = "执行失败";
+    resultStatus.textContent = "Failed";
   } else {
-    resultStatus.textContent = result.status === 0 ? "执行成功" :
-      result.status === null ? "执行中止" : "退出码 " + result.status;
+    resultStatus.textContent = result.status === 0 ? "Succeeded" :
+      result.status === null ? "Aborted" : "Exit code " + result.status;
   }
-  resultOutput.textContent = output || "无输出";
+  resultOutput.textContent = output || "No output";
   copyButton.disabled = !output;
   resultStatus.dataset.state = result.status === 0 ? "success" : "failure";
   resultOutput.scrollTop = 0;
@@ -233,7 +233,7 @@ window.openidea.onMessage(message => {
     const status = environment.querySelector("#android-environment-status");
     const copy = environment.querySelector('[data-action="copy-install-command"]');
     if (update.startsWith("setup-copy\n") && copy) {
-      copy.textContent = error ? "复制命令" : "已复制";
+      copy.textContent = error ? "Copy command" : "Copied";
     }
     status.textContent = error;
     status.hidden = !error;
@@ -255,10 +255,10 @@ window.openidea.onMessage(message => {
   if (displayedResult && update.startsWith(copyHeader)) {
     const error = update.slice(copyHeader.length);
     copyButton.disabled = false;
-    copyButton.title = error ? "复制结果" : "已复制";
+    copyButton.title = error ? "Copy result" : "Copied";
     copyButton.toggleAttribute("data-copied", !error);
     copyStatus.toggleAttribute("data-error", !!error);
-    copyStatus.textContent = error || "已复制";
+    copyStatus.textContent = error || "Copied";
     return;
   }
   const header = "adb\n" + execution + "\n";
@@ -268,7 +268,7 @@ window.openidea.onMessage(message => {
   try {
     showResult(JSON.parse(update.slice(header.length)));
   } catch {
-    showResult({ error: "无法读取 ADB 执行结果" });
+    showResult({ error: "Unable to read the ADB result" });
   }
 });
 

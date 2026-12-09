@@ -26,7 +26,7 @@ struct Decoder<'a> {
 }
 
 fn invalid() -> Error {
-    "Android 返回了不完整或不支持的 V2 布局数据".into()
+    "Android returned incomplete or unsupported V2 layout data".into()
 }
 
 impl<'a> Decoder<'a> {
@@ -50,7 +50,7 @@ impl<'a> Decoder<'a> {
     fn value(&mut self, depth: usize) -> Result<Value, Error> {
         self.values += 1;
         if depth > 128 || self.values > 500_000 {
-            return Err("V2 布局树过大，无法安全解析".into());
+            return Err("The V2 layout tree is too large to parse safely".into());
         }
         match self.fixed::<1>()?[0] {
             b'Z' => Ok(Value::Boolean(self.fixed::<1>()?[0] != 0)),

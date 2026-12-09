@@ -13,7 +13,7 @@ if [ -n "$jvm" ]; then
         /*) ;;
         *) jvm=$PWD/$jvm ;;
     esac
-    [ -x "$jvm/bin/java" ] || fail "项目配置的 Gradle JVM 不可用 $jvm"
+    [ -x "$jvm/bin/java" ] || fail "The configured Gradle JVM is unavailable: $jvm"
     export JAVA_HOME="$jvm"
 fi
 
