@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "publishers": [
+    {
+      "id": "fage",
+      "name": "Salar Taheri",
+      "keys": [
+        {
+          "key": "rkl9WVBHragAEH5faubmbeB84yIUtuyshKIcIYCv6Ug=",
+          "revoked": false
+        }
+      ]
+    }
+  ],
+  "plugins": [
+    {
+      "id": "fage.android-tools",
+      "name": "Android Tools",
+      "version": "1.1.0",
+      "description": "Run Android apps, manage virtual devices, inspect layouts, and execute ADB commands.",
+      "authors": [
+        "SalarTaheri"
+      ],
+      "publisher": "fage",
+      "download": "https://raw.githubusercontent.com/SalarTaheri/openidea-android-tools/plugins/packages/fage.android-tools-1.1.0.oiplugin",
+      "digest": "e52cd1946d09875f8b5bbe1e8299d30ea475658249a0318c02d55df84d90037c",
+      "capabilities": [
+        "project.read",
+        "project.write",
+        "process:adb",
+        "process:sh",
+        "clipboard",
+        "ipc:$TMPDIR/openidea-android-layout-*"
+      ],
+      "engine": "^1.13",
+      "categories": [
+        "tools"
+      ],
+      "icon": {
+        "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n  <path d=\"M7.7 8.1 5.9 5m10.4 3.1L18.1 5\" fill=\"none\" stroke=\"#3ddc84\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>\n  <path fill=\"#3ddc84\" fill-rule=\"evenodd\" d=\"M2 17a10 10 0 0 1 20 0H2zm6.5-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z\"/>\n</svg>",
+        "dark": null
+      },
+      "homepage": "https://github.com/SalarTaheri/openidea-android-tools",
+      "notes": null,
+      "downloads": null,
+      "featured": false,
+      "suggest": []
+    }
+  ],
+  "revoked": []
+}
